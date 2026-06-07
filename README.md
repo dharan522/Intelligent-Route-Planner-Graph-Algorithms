@@ -1,0 +1,1 @@
+Install requirements and run: python app.py

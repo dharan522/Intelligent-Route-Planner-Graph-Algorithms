@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intelligent Route Planner & DSA Visualizer</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--primary);"><path d="m20 12-8-8-8 8M12 4v16"/></svg>
+      <h1>Intelligent Route Planner</h1>
+      <span>DSA Visualizer</span>
+    </div>
+    <div style="font-size: 0.85rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;">
+      Interactive Sandbox & Backend SQLite Graph API
+    </div>
+  </header>
+
+  <!-- Workspace Container -->
+  <div class="main-container">
+    
+    <!-- LEFT SIDEBAR: Sandboxing & Saved Graphs -->
+    <div class="left-sidebar panel">
+      <div class="panel-header">
+        <span>Configure Graph</span>
+      </div>
+      <div class="panel-body">
+        
+        <!-- Preset Selector -->
+        <div class="form-group">
+          <label for="preset-select">Preset Templates</label>
+          <select id="preset-select">
+            <option value="">Loading Presets...</option>
+          </select>
+        </div>
+        
+        <hr style="border: none; border-top: 1px solid var(--border-light); margin: 4px 0;">
+        
+        <!-- Sandbox Edit Mode Toolbar -->
+        <div class="form-group">
+          <label>Sandbox Editor Mode</label>
+          <div style="display: flex; gap: 8px; justify-content: space-between;">
+            <button class="tool-btn active" data-tool="select" title="Select / Move Node">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 3 3.06 18.59c.24 1.4 1.62 2.22 2.85 1.5l3.5-2.05 4.5 4.5a1 1 0 0 0 1.4-1.4l-4.5-4.5 2.05-3.5c.72-1.23-.1-2.61-1.5-2.85L3 5a1 1 0 0 0-1 1v1Z"/></svg>
+            </button>
+            <button class="tool-btn" data-tool="node" title="Double Click Canvas to Add Node">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+            </button>
+            <button class="tool-btn" data-tool="edge" title="Click Node to Node to Add Edge">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H5Zm0 16v-2h2v2H5Zm4 0v-2h2v2H9Zm4 0v-2h2v2h-2Zm4 0v-2h2v2h-2ZM5 15v-2h2v2H5Zm4 0v-2h2v2H9Zm4 0v-2h2v2h-2Zm4 0v-2h2v2h-2ZM5 11V9h2v2H5Zm4 0V9h2v2H9Zm4 0V9h2v2h-2Zm4 0V9h2v2h-2ZM5 7V5h2v2H5Zm4 0V5h2v2H9Zm4 0V5h2v2h-2Zm4 0V5h2v2h-2Z"/></svg>
+            </button>
+            <button class="tool-btn" data-tool="delete" title="Click Element to Delete">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-secondary" id="btn-clear-canvas" title="Remove all elements">
+            Clear Canvas
+          </button>
+          <button class="btn btn-secondary" id="btn-open-save-modal" title="Save graph to Server">
+            Save Graph
+          </button>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid var(--border-light); margin: 4px 0;">
+
+        <!-- Custom Saved Networks List -->
+        <div class="form-group" style="flex: 1; display: flex; flex-direction: column;">
+          <label>Saved Custom Networks</label>
+          <div id="custom-graphs-list" style="overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; max-height: 200px;">
+            <!-- Loaded dynamically from SQLite -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- MAIN CENTRAL AREA: Canvas and Visualizer Controls -->
+    <div class="canvas-panel panel">
+      
+      <!-- Top controls bar -->
+      <div class="canvas-toolbar">
+        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+          <div class="form-group" style="gap: 4px;">
+            <label style="font-size: 0.7rem;">Algorithm</label>
+            <select id="algorithm-select" style="padding: 6px 10px; font-size: 0.8rem; background: #151f32;">
+              <option value="dijkstra">Dijkstra's (Shortest Path)</option>
+              <option value="astar">A* Search (Spatial Heuristic)</option>
+              <option value="bellman_ford">Bellman-Ford (Neg. Weights / Cycles)</option>
+              <option value="bfs">BFS (Unweighted Shortest Path)</option>
+              <option value="dfs">DFS (Exploration pathfinding)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="gap: 4px;">
+            <label style="font-size: 0.7rem;">Source (Start)</label>
+            <select id="source-select" style="padding: 6px 10px; font-size: 0.8rem; background: #151f32; min-width: 90px;">
+              <!-- Sync with nodes -->
+            </select>
+          </div>
+
+          <div class="form-group" style="gap: 4px;">
+            <label style="font-size: 0.7rem;">Destination (Target)</label>
+            <select id="dest-select" style="padding: 6px 10px; font-size: 0.8rem; background: #151f32; min-width: 90px;">
+              <!-- Sync with nodes -->
+            </select>
+          </div>
+        </div>
+
+        <button class="btn" id="btn-solve" style="padding: 8px 16px; font-size: 0.85rem;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Solve Route
+        </button>
+      </div>
+
+      <!-- Canvas SVG Sandbox -->
+      <div class="canvas-container" id="canvas-container">
+        <svg id="graph-svg">
+          <!-- Rendered dynamically -->
+        </svg>
+        
+        <!-- Interactive Tip Overlay -->
+        <div class="canvas-hint">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <span id="canvas-mode-hint">Select Mode: Double-click empty canvas to add a Node. Click node to configure. Drag nodes to move.</span>
+        </div>
+      </div>
+
+      <!-- Step Playback Controls -->
+      <div class="visualizer-controls">
+        <div class="speed-control">
+          <label style="font-size: 0.7rem;">Delay: <span id="speed-label">1000ms</span></label>
+          <input type="range" id="speed-range" min="100" max="2000" step="100" value="1000">
+        </div>
+
+        <div class="playback-buttons">
+          <button class="playback-btn" id="btn-reset" title="Restart step 0">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+          <button class="playback-btn" id="btn-prev" title="Step backward">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+          </button>
+          <button class="playback-btn play-btn" id="btn-play" title="Play / Pause simulation">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          </button>
+          <button class="playback-btn" id="btn-next" title="Step forward">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+          </button>
+          <button class="playback-btn" id="btn-end" title="Skip to final path">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 16 12 6 20 6 4"/><line x1="18" y1="5" x2="18" y2="19"/></svg>
+          </button>
+        </div>
+
+        <div class="playback-progress" id="playback-progress">
+          0 / 0 steps
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT SIDEBAR: Code tracker & Data Structures table -->
+    <div class="right-sidebar panel">
+      
+      <!-- Pseudocode Tracer -->
+      <div class="pseudocode-panel panel-body" style="flex: 1; padding: 12px 16px 0 16px; gap: 8px;">
+        <label>Pseudocode Execution Trace</label>
+        <div class="code-container" id="code-container">
+          <div style="color:var(--text-dark); text-align:center; padding:20px; font-size:0.8rem;">Select algorithm & solve to trace code execution.</div>
+        </div>
+      </div>
+      
+      <!-- Stats & Table states -->
+      <div class="panel-body" style="flex: 1.2; padding: 0 16px 16px 16px;">
+        
+        <!-- Quick stats summary card -->
+        <div class="stats-panel">
+          <div class="stat-item" style="padding: 8px 12px;">
+            <span style="font-size:0.75rem; color:var(--text-muted);">Shortest Distance:</span>
+            <span class="stat-value" id="stat-distance">N/A</span>
+          </div>
+          <div class="stat-item" style="padding: 8px 12px;">
+            <span style="font-size:0.75rem; color:var(--text-muted);">Simulation Steps:</span>
+            <span class="stat-value" id="stat-steps">0</span>
+          </div>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0;">
+          <div class="ds-title" id="ds-title-header" style="margin-top: 8px;">Data Structure Queue</div>
+          <div class="queue-display" id="queue-content">(empty)</div>
+          
+          <div class="ds-title" style="margin-top: 4px;">Node Distances Table</div>
+          <div class="table-display">
+            <div class="table-row header">
+              <div class="cell">Node</div>
+              <div class="cell">Cost/Dist</div>
+              <div class="cell">Parent</div>
+            </div>
+            <div id="distances-table-body" style="display: flex; flex-direction: column; gap: 4px;">
+              <div style="color:var(--text-dark); font-size:0.7rem; text-align:center; padding: 20px;">No solving active.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- BOTTOM Logger Console -->
+    <div class="console-panel panel">
+      <div class="panel-header" style="padding: 8px 16px; border-bottom: 1px solid var(--border-light); font-size:0.8rem; color: var(--text-muted);">
+        <span>Trace Explanation / Execution Logs</span>
+        <button onclick="document.getElementById('console-body').innerHTML=''" style="background:transparent; border:none; color:var(--text-dark); cursor:pointer; font-size:0.75rem;">Clear Logs</button>
+      </div>
+      <div class="console-body" id="console-body">
+        <div class="console-line"><span class="console-timestamp">[00:00:00]</span><span class="console-text">Welcome to Intelligent Route Planner. Spawn nodes, link edges with custom costs, or load presets to visually debug shortest path algorithms!</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- POPUP MODALS -->
+
+  <!-- Modal 1: Node Options -->
+  <div class="modal-overlay" id="node-options-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Edit Node</span>
+        <button class="modal-close" id="node-options-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="edit-node-label">Label / Name</label>
+          <input type="text" id="edit-node-label" placeholder="e.g. Hospital">
+        </div>
+        <div class="form-group">
+          <label for="edit-node-role">Target Role</label>
+          <select id="edit-node-role">
+            <option value="none">Regular Node</option>
+            <option value="start">Source Node (Start)</option>
+            <option value="target">Target Node (Destination)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="node-options-cancel">Cancel</button>
+        <button class="btn" id="btn-save-node-options">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Edge Connections Weight -->
+  <div class="modal-overlay" id="edge-weight-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Connect Edge</span>
+        <button class="modal-close" id="edge-weight-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">
+          Create connection from node <strong id="edge-from-label" style="color:var(--primary);">A</strong> to <strong id="edge-to-label" style="color:var(--primary);">B</strong>.
+        </div>
+        <div class="form-group">
+          <label for="edge-weight-input">Edge Weight (Distance / Cost)</label>
+          <input type="number" id="edge-weight-input" min="-50" max="1000" step="1" value="5">
+        </div>
+        <div class="form-group" style="flex-direction: row; gap: 10px; align-items: center; margin-top: 8px;">
+          <input type="checkbox" id="edge-directed-input" style="width: 16px; height: 16px; cursor: pointer;">
+          <label for="edge-directed-input" style="cursor: pointer; text-transform: none;">Directed Edge (One-way traverse)</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="edge-weight-cancel">Cancel</button>
+        <button class="btn" id="btn-confirm-edge-add">Add Connection</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Save Graph Name -->
+  <div class="modal-overlay" id="save-graph-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Save Graph Layout</span>
+        <button class="modal-close" id="save-graph-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="save-graph-name">Graph / Map Title</label>
+          <input type="text" id="save-graph-name" placeholder="e.g. Central City metro route">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="save-graph-cancel">Cancel</button>
+        <button class="btn" id="btn-confirm-save-graph">Save to Database</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load Scripts -->
+  <script src="/static/js/graph_editor.js"></script>
+  <script src="/static/js/visualizer.js"></script>
+  <script src="/static/js/app.js"></script>
+  <script>
+    // Delay feedback loop helper to sync display speed text
+    document.getElementById('speed-range').addEventListener('input', (e) => {
+      document.getElementById('speed-label').textContent = e.target.value + 'ms';
+    });
+  </script>
+</body>
+</html>
